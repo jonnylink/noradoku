@@ -260,6 +260,7 @@ function App() {
   const [board, setBoard] = useState(() => createInitialBoard(puzzle))
   const [completedGames, setCompletedGames] = useState(loadCompletedGames)
   const [showConfetti, setShowConfetti] = useState(false)
+  const [focusedCell, setFocusedCell] = useState(null)
 
   const confettiPieces = useMemo(
     () =>
@@ -391,6 +392,15 @@ function App() {
     )
   }
 
+  const handleNumberButtonClick = (digit) => {
+    if (!focusedCell) {
+      return
+    }
+
+    const { rowIndex, columnIndex } = focusedCell
+    handleChange(rowIndex, columnIndex, digit)
+  }
+
   const newGame = () => {
     const game = { ...generateGame(difficulty), completed: false }
     sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(game))
@@ -398,6 +408,7 @@ function App() {
     setShowConfetti(false)
     setGame(game)
     setBoard(createBoard(game.puzzle))
+    setFocusedCell(null)
   }
 
   const changeDifficulty = (nextDifficulty) => {
@@ -412,6 +423,7 @@ function App() {
     setDifficulty(nextDifficulty)
     setGame(nextGame)
     setBoard(createBoard(nextGame.puzzle))
+    setFocusedCell(null)
   }
 
   const getCellTone = (rowIndex, columnIndex) => {
@@ -513,6 +525,7 @@ function App() {
                                           maxLength={1}
                                           value={value}
                                           onChange={(event) => handleChange(rowIndex, columnIndex, event.target.value)}
+                                          onFocus={() => setFocusedCell({ rowIndex, columnIndex })}
                                           disabled={isLocked}
                                           aria-label={`Row ${rowIndex + 1}, column ${columnIndex + 1}`}
                                           style={{ border: 'none', outline: 'none' }}
@@ -523,8 +536,20 @@ function App() {
                       )}
                   </div>
               </section>
+                  <section className='number-pad' aria-label='Number buttons'>
+                    {allowedDigits.map((digit) => (
+                      <button
+                        key={digit}
+                        type='button'
+                        className='number-pad-button'
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => handleNumberButtonClick(digit)}
+                      >
+                        {digit}
+                      </button>
+                    ))}
+                  </section>
 
-              <p className='help-text'>Enter one digit per square using {allowedDigits.join(', ')}.</p>
               <section className='difficulty-picker' aria-label='Difficulty'>
                   {DIFFICULTY_OPTIONS.map((option) => (
                       <button
