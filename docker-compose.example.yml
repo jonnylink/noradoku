@@ -1,0 +1,7 @@
+services:
+  app:
+    build:
+      context: .
+    image: noradoku:compose
+    ports:
+      - "${NORA_PORT:-8080}:80"

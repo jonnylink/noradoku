@@ -375,9 +375,9 @@ function App() {
           </div>
         )}
 
-        <p className="eyebrow">Mini Sudoku</p>
+        <p className="eyebrow">Noradoku</p>
         <div className="title-row">
-          <h1>6x6 pocket puzzle</h1>
+          <h1>a pocket puzzle</h1>
           <div className="status-pills">
             <div className="status-pill">{solvedCount}/{totalCells} right</div>
             <div className="status-pill secondary">{completedGames} completed</div>
