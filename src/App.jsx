@@ -67,6 +67,7 @@ const totalCells = boardSize * boardSize
 const allowedDigits = Array.from({ length: boardSize }, (_, index) => String(index + 1))
 const SESSION_STORAGE_KEY = 'noradoku-board'
 const GAME_STORAGE_KEY = 'noradoku-game'
+const COMPLETED_GAMES_STORAGE_KEY = 'noradoku-games-completed'
 
 const subgrids = Array.from({ length: boardSize / SUBGRID_HEIGHT }, (_, boxRow) =>
   Array.from({ length: boxColumns }, (_, boxColumn) => {
@@ -143,25 +144,63 @@ const loadOrGenerateGame = () => {
         parsed.puzzle.length === boardSize &&
         parsed.solution.length === boardSize
       ) {
-        return parsed
+        return {
+          ...parsed,
+          completed: Boolean(parsed.completed),
+        }
       }
     }
   } catch {
     // fall through to generate
   }
   const game = generateGame()
-  sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(game))
-  return game
+  const nextGame = { ...game, completed: false }
+  sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(nextGame))
+  return nextGame
+}
+
+const loadCompletedGames = () => {
+  try {
+    const stored = localStorage.getItem(COMPLETED_GAMES_STORAGE_KEY)
+    if (!stored) {
+      return 0
+    }
+
+    const parsed = Number.parseInt(stored, 10)
+    return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed
+  } catch {
+    return 0
+  }
 }
 
 function App() {
   const [game, setGame] = useState(loadOrGenerateGame)
   const { puzzle, solution } = game
   const [board, setBoard] = useState(() => createInitialBoard(puzzle))
+  const [completedGames, setCompletedGames] = useState(loadCompletedGames)
+  const [showConfetti, setShowConfetti] = useState(false)
+
+  const confettiPieces = useMemo(
+    () =>
+      Array.from({ length: 36 }, (_, index) => ({
+        id: index,
+        left: `${(index * 31) % 100}%`,
+        delay: `${((index * 17) % 40) / 100}s`,
+        duration: `${3 + ((index * 13) % 17) / 10}s`,
+        drift: `${20 + ((index * 7) % 25)}px`,
+        size: `${6 + (index % 4)}px`,
+        color: `var(--confetti-${(index % 6) + 1})`,
+      })),
+    [],
+  )
 
   useEffect(() => {
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(board))
   }, [board])
+
+  useEffect(() => {
+    localStorage.setItem(COMPLETED_GAMES_STORAGE_KEY, String(completedGames))
+  }, [completedGames])
 
   const boxTones = useMemo(() => {
     const tones = new Map()
@@ -183,7 +222,7 @@ function App() {
     })
 
     return tones
-  }, [board])
+  }, [board, solution])
 
   const completionState = useMemo(() => {
     const rowsFilled = board.map((row) => row.every((value) => value !== ''))
@@ -215,7 +254,30 @@ function App() {
     }
 
     return total
-  }, [board])
+  }, [board, solution])
+
+  const isSolved = solvedCount === totalCells
+
+  useEffect(() => {
+    if (!isSolved || game.completed) {
+      return
+    }
+
+    setCompletedGames((current) => current + 1)
+    setShowConfetti(true)
+
+    const nextGame = { ...game, completed: true }
+    setGame(nextGame)
+    sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(nextGame))
+
+    const timeoutId = window.setTimeout(() => {
+      setShowConfetti(false)
+    }, 3800)
+
+    return () => {
+      window.clearTimeout(timeoutId)
+    }
+  }, [game, isSolved])
 
   const handleChange = (rowIndex, columnIndex, nextValue) => {
     if (puzzle[rowIndex][columnIndex] !== '') {
@@ -242,9 +304,10 @@ function App() {
   }
 
   const newGame = () => {
-    const game = generateGame()
+    const game = { ...generateGame(), completed: false }
     sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(game))
     sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    setShowConfetti(false)
     setGame(game)
     setBoard(createBoard(game.puzzle))
   }
@@ -288,10 +351,33 @@ function App() {
   return (
     <main className="app-shell">
       <section className="game-card">
+        {showConfetti && (
+          <div className="confetti-overlay" aria-hidden="true">
+            {confettiPieces.map((piece) => (
+              <span
+                key={piece.id}
+                className="confetti-piece"
+                style={{
+                  left: piece.left,
+                  animationDelay: piece.delay,
+                  animationDuration: piece.duration,
+                  width: piece.size,
+                  height: piece.size,
+                  '--drift': piece.drift,
+                  '--confetti-color': piece.color,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
         <p className="eyebrow">Mini Sudoku</p>
         <div className="title-row">
           <h1>6x6 pocket puzzle</h1>
-          <div className="status-pill">{solvedCount}/{totalCells} right</div>
+          <div className="status-pills">
+            <div className="status-pill">{solvedCount}/{totalCells} right</div>
+            <div className="status-pill secondary">{completedGames} completed</div>
+          </div>
         </div>
 
         <section className="board-shell" aria-label="Mini Sudoku board">
@@ -316,13 +402,13 @@ function App() {
                             Row {rowIndex + 1}, column {columnIndex + 1}
                         </span>
                         <input
-                            className={`cell ${getCellTone(rowIndex, columnIndex)}`.trim()}
+                          className={`cell ${isLocked ? 'cell-fixed' : ''} ${getCellTone(rowIndex, columnIndex)}`.trim()}
                             inputMode='numeric'
                             pattern='[1-6]*'
                             maxLength={1}
                             value={value}
                             onChange={(event) => handleChange(rowIndex, columnIndex, event.target.value)}
-                            readOnly={isLocked}
+                          disabled={isLocked}
                             aria-label={`Row ${rowIndex + 1}, column ${columnIndex + 1}`}
                             style={{ border: 'none', outline: 'none' }}
                         />
