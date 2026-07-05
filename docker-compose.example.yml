@@ -1,7 +1,5 @@
 services:
   app:
-    build:
-      context: .
-    image: noradoku:compose
+    image: ghcr.io/jonnylink/noradoku:latest
     ports:
       - "${NORA_PORT:-8080}:80"

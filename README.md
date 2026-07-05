@@ -35,7 +35,23 @@ Example Docker Compose file:
 
 ```sh
 cp docker-compose.example.yml docker-compose.yml
-NORA_PORT=3000 docker compose up --build
+GITHUB_REPOSITORY_OWNER=your-github-username NORA_PORT=3000 docker compose up
 ```
 
 If `NORA_PORT` is not set, Docker Compose will publish the app on port 8080.
+
+## GitHub Actions
+
+The repository includes a workflow at `.github/workflows/docker-image.yml` that builds the Docker image on pull requests and publishes it to GitHub Container Registry on pushes to the default branch and version tags.
+
+Published image:
+
+```text
+ghcr.io/<github-owner>/noradoku:latest
+```
+
+To pull it locally:
+
+```sh
+docker pull ghcr.io/<github-owner>/noradoku:latest
+```
