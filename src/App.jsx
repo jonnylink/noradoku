@@ -28,6 +28,7 @@ const shuffle = (array) => {
     const j = Math.floor(Math.random() * (i + 1))
     ;[arr[i], arr[j]] = [arr[j], arr[i]]
   }
+
   return arr
 }
 
@@ -43,6 +44,7 @@ const generateGame = () => {
   const colBandOrder = shuffle([0, 1])
   const colPermutation = colBandOrder.flatMap((band) => {
     const colsInBand = shuffle([0, 1, 2])
+
     return colsInBand.map((c) => band * SUBGRID_WIDTH + c)
   })
 
@@ -212,6 +214,7 @@ function App() {
 
       if (values.some((value) => value === '')) {
         tones.set(subgrid.id, '')
+
         return
       }
 
@@ -315,10 +318,6 @@ function App() {
   }
 
   const getCellTone = (rowIndex, columnIndex) => {
-    if (puzzle[rowIndex][columnIndex] !== '') {
-      return 'cell-fixed'
-    }
-
     const value = board[rowIndex][columnIndex]
 
     if (value === '') {
@@ -379,7 +378,7 @@ function App() {
         <div className="title-row">
           <h1>a pocket puzzle</h1>
           <div className="status-pills">
-            <div className="status-pill">{solvedCount}/{totalCells} right</div>
+            <div className="status-pill">{solvedCount}/{totalCells} squares</div>
             <div className="status-pill secondary">{completedGames} completed</div>
           </div>
         </div>
