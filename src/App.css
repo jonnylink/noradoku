@@ -31,6 +31,8 @@
 
 .confetti-piece {
   --drift: 20px;
+  --fall-mid: 45vh;
+  --fall-end: 95vh;
   position: absolute;
   top: -2rem;
   border-radius: 2px;
@@ -54,12 +56,12 @@
 
   55% {
     opacity: 1;
-    transform: translate3d(var(--drift), 45vh, 0) rotate(340deg);
+    transform: translate3d(var(--drift), var(--fall-mid), 0) rotate(340deg);
   }
 
   100% {
     opacity: 0;
-    transform: translate3d(calc(var(--drift) * -1), 95vh, 0) rotate(680deg);
+    transform: translate3d(calc(var(--drift) * -1), var(--fall-end), 0) rotate(680deg);
   }
 }
 

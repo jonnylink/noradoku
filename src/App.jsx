@@ -188,6 +188,8 @@ function App() {
         delay: `${((index * 17) % 40) / 100}s`,
         duration: `${3 + ((index * 13) % 17) / 10}s`,
         drift: `${20 + ((index * 7) % 25)}px`,
+        fallMid: `${28 + ((index * 11) % 28)}vh`,
+        fallEnd: `${72 + ((index * 19) % 24)}vh`,
         size: `${6 + (index % 4)}px`,
         color: `var(--confetti-${(index % 6) + 1})`,
       })),
@@ -364,6 +366,8 @@ function App() {
                   width: piece.size,
                   height: piece.size,
                   '--drift': piece.drift,
+                  '--fall-mid': piece.fallMid,
+                  '--fall-end': piece.fallEnd,
                   '--confetti-color': piece.color,
                 }}
               />
