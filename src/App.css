@@ -113,6 +113,41 @@
   color: var(--muted);
 }
 
+.difficulty-picker {
+  margin-top: 0.95rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.difficulty-button {
+  border: 1px solid rgba(36, 123, 160, 0.28);
+  border-radius: 999px;
+  background: rgba(36, 123, 160, 0.08);
+  color: #1f5168;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.difficulty-button:hover {
+  background: rgba(36, 123, 160, 0.16);
+}
+
+.difficulty-button.is-active {
+  background: linear-gradient(135deg, #247ba0, #2b5f7c);
+  border-color: transparent;
+  color: #fff;
+}
+
+.difficulty-button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .board-shell {
   margin-top: 1.25rem;
   display: flex;

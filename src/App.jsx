@@ -22,6 +22,29 @@ const BASE_GIVEN_MASK = [
   [false, true, false, true, false, true],
 ]
 
+const DIFFICULTY_CONFIG = {
+  easy: {
+    label: 'Easy',
+    givens: 18,
+    minPerRow: 2,
+    minPerColumn: 2,
+  },
+  medium: {
+    label: 'Medium',
+    givens: 16,
+    minPerRow: 2,
+    minPerColumn: 1,
+  },
+  hard: {
+    label: 'Hard',
+    givens: 14,
+    minPerRow: 1,
+    minPerColumn: 1,
+  },
+}
+
+const DIFFICULTY_OPTIONS = Object.keys(DIFFICULTY_CONFIG)
+
 const shuffle = (array) => {
   const arr = [...array]
   for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -32,7 +55,40 @@ const shuffle = (array) => {
   return arr
 }
 
-const generateGame = () => {
+const createRandomGivenMask = ({ givens, minPerRow, minPerColumn }, boardSize) => {
+  const allPositions = Array.from({ length: boardSize * boardSize }, (_, index) => [
+    Math.floor(index / boardSize),
+    index % boardSize,
+  ])
+
+  for (let attempt = 0; attempt < 250; attempt += 1) {
+    const selected = shuffle(allPositions).slice(0, givens)
+    const rowCounts = Array(boardSize).fill(0)
+    const columnCounts = Array(boardSize).fill(0)
+
+    selected.forEach(([rowIndex, columnIndex]) => {
+      rowCounts[rowIndex] += 1
+      columnCounts[columnIndex] += 1
+    })
+
+    if (
+      rowCounts.every((count) => count >= minPerRow) &&
+      columnCounts.every((count) => count >= minPerColumn)
+    ) {
+      const mask = Array.from({ length: boardSize }, () => Array(boardSize).fill(false))
+      selected.forEach(([rowIndex, columnIndex]) => {
+        mask[rowIndex][columnIndex] = true
+      })
+      return mask
+    }
+  }
+
+  return BASE_GIVEN_MASK.map((row) => [...row])
+}
+
+const isValidDifficulty = (candidate) => DIFFICULTY_OPTIONS.includes(candidate)
+
+const generateGame = (difficulty = 'easy') => {
   const digitMap = shuffle([1, 2, 3, 4, 5, 6])
 
   const rowBandOrder = shuffle([0, 1, 2])
@@ -52,15 +108,19 @@ const generateGame = () => {
     colPermutation.map((c) => digitMap[BASE_SOLUTION[r][c] - 1]),
   )
 
-  const newMask = rowPermutation.map((r) =>
-    colPermutation.map((c) => BASE_GIVEN_MASK[r][c]),
-  )
+  const selectedDifficulty = isValidDifficulty(difficulty) ? difficulty : 'easy'
+  const maskTemplate =
+    selectedDifficulty === 'easy'
+      ? BASE_GIVEN_MASK
+      : createRandomGivenMask(DIFFICULTY_CONFIG[selectedDifficulty], BASE_SOLUTION.length)
+
+  const newMask = rowPermutation.map((r) => colPermutation.map((c) => maskTemplate[r][c]))
 
   const newPuzzle = newSolution.map((row, r) =>
     row.map((val, c) => (newMask[r][c] ? val : '')),
   )
 
-  return { solution: newSolution, puzzle: newPuzzle }
+  return { solution: newSolution, puzzle: newPuzzle, difficulty: selectedDifficulty }
 }
 
 const boardSize = BASE_SOLUTION.length
@@ -70,6 +130,7 @@ const allowedDigits = Array.from({ length: boardSize }, (_, index) => String(ind
 const SESSION_STORAGE_KEY = 'noradoku-board'
 const GAME_STORAGE_KEY = 'noradoku-game'
 const COMPLETED_GAMES_STORAGE_KEY = 'noradoku-games-completed'
+const DIFFICULTY_STORAGE_KEY = 'noradoku-difficulty'
 
 const subgrids = Array.from({ length: boardSize / SUBGRID_HEIGHT }, (_, boxRow) =>
   Array.from({ length: boxColumns }, (_, boxColumn) => {
@@ -134,20 +195,37 @@ const createInitialBoard = (puzzle) => {
   }
 }
 
-const loadOrGenerateGame = () => {
+const loadDifficulty = () => {
+  try {
+    const storedDifficulty = localStorage.getItem(DIFFICULTY_STORAGE_KEY)
+    return isValidDifficulty(storedDifficulty) ? storedDifficulty : 'easy'
+  } catch {
+    return 'easy'
+  }
+}
+
+const loadOrGenerateGame = (preferredDifficulty) => {
+  const selectedDifficulty = isValidDifficulty(preferredDifficulty) ? preferredDifficulty : 'easy'
+
   try {
     const stored = sessionStorage.getItem(GAME_STORAGE_KEY)
     if (stored) {
       const parsed = JSON.parse(stored)
+      const storedDifficulty = isValidDifficulty(parsed?.difficulty)
+        ? parsed.difficulty
+        : 'easy'
+
       if (
         parsed &&
         Array.isArray(parsed.puzzle) &&
         Array.isArray(parsed.solution) &&
         parsed.puzzle.length === boardSize &&
-        parsed.solution.length === boardSize
+        parsed.solution.length === boardSize &&
+        storedDifficulty === selectedDifficulty
       ) {
         return {
           ...parsed,
+          difficulty: storedDifficulty,
           completed: Boolean(parsed.completed),
         }
       }
@@ -155,7 +233,7 @@ const loadOrGenerateGame = () => {
   } catch {
     // fall through to generate
   }
-  const game = generateGame()
+  const game = generateGame(selectedDifficulty)
   const nextGame = { ...game, completed: false }
   sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(nextGame))
   return nextGame
@@ -176,7 +254,8 @@ const loadCompletedGames = () => {
 }
 
 function App() {
-  const [game, setGame] = useState(loadOrGenerateGame)
+  const [difficulty, setDifficulty] = useState(loadDifficulty)
+  const [game, setGame] = useState(() => loadOrGenerateGame(difficulty))
   const { puzzle, solution } = game
   const [board, setBoard] = useState(() => createInitialBoard(puzzle))
   const [completedGames, setCompletedGames] = useState(loadCompletedGames)
@@ -205,6 +284,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem(COMPLETED_GAMES_STORAGE_KEY, String(completedGames))
   }, [completedGames])
+
+  useEffect(() => {
+    localStorage.setItem(DIFFICULTY_STORAGE_KEY, difficulty)
+  }, [difficulty])
 
   const boxTones = useMemo(() => {
     const tones = new Map()
@@ -309,12 +392,26 @@ function App() {
   }
 
   const newGame = () => {
-    const game = { ...generateGame(), completed: false }
+    const game = { ...generateGame(difficulty), completed: false }
     sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(game))
     sessionStorage.removeItem(SESSION_STORAGE_KEY)
     setShowConfetti(false)
     setGame(game)
     setBoard(createBoard(game.puzzle))
+  }
+
+  const changeDifficulty = (nextDifficulty) => {
+    if (!isValidDifficulty(nextDifficulty) || nextDifficulty === difficulty) {
+      return
+    }
+
+    const nextGame = { ...generateGame(nextDifficulty), completed: false }
+    sessionStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(nextGame))
+    sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    setShowConfetti(false)
+    setDifficulty(nextDifficulty)
+    setGame(nextGame)
+    setBoard(createBoard(nextGame.puzzle))
   }
 
   const getCellTone = (rowIndex, columnIndex) => {
@@ -350,91 +447,100 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <section className="game-card">
-        {showConfetti && (
-          <div className="confetti-overlay" aria-hidden="true">
-            {confettiPieces.map((piece) => (
-              <span
-                key={piece.id}
-                className="confetti-piece"
-                style={{
-                  left: piece.left,
-                  animationDelay: piece.delay,
-                  animationDuration: piece.duration,
-                  width: piece.size,
-                  height: piece.size,
-                  '--drift': piece.drift,
-                  '--fall-mid': piece.fallMid,
-                  '--fall-end': piece.fallEnd,
-                  '--confetti-color': piece.color,
-                }}
-              />
-            ))}
-          </div>
-        )}
+      <main className='app-shell'>
+          <section className='game-card'>
+              {showConfetti && (
+                  <div className='confetti-overlay' aria-hidden='true'>
+                      {confettiPieces.map((piece) => (
+                          <span
+                              key={piece.id}
+                              className='confetti-piece'
+                              style={{
+                                  left: piece.left,
+                                  animationDelay: piece.delay,
+                                  animationDuration: piece.duration,
+                                  width: piece.size,
+                                  height: piece.size,
+                                  '--drift': piece.drift,
+                                  '--fall-mid': piece.fallMid,
+                                  '--fall-end': piece.fallEnd,
+                                  '--confetti-color': piece.color,
+                              }}
+                          />
+                      ))}
+                  </div>
+              )}
 
-        <p className="eyebrow">Noradoku</p>
-        <div className="title-row">
-          <h1>a pocket puzzle</h1>
-          <div className="status-pills">
-            <div className="status-pill">{solvedCount}/{totalCells} squares</div>
-            <div className="status-pill secondary">{completedGames} completed</div>
-          </div>
-        </div>
+              <p className='eyebrow'>Noradoku</p>
+              <div className='title-row'>
+                  <h1>a pocket puzzle</h1>
+                  <div className='status-pills'>
+                      <div className='status-pill'>
+                          {solvedCount}/{totalCells} squares
+                      </div>
+                      <div className='status-pill secondary'>{completedGames} completed</div>
+                  </div>
+              </div>
 
-        <section className="board-shell" aria-label="Mini Sudoku board">
-          <div className="board-grid" style={{ '--board-size': boardSize }}>
-            {board.map((row, rowIndex) =>
-              row.map((value, columnIndex) => {
-                const isLocked = puzzle[rowIndex][columnIndex] !== ''
-                const frameClasses = [
-                  'cell-frame',
-                  rowIndex % SUBGRID_HEIGHT === 0 ? 'frame-top' : '',
-                  columnIndex % SUBGRID_WIDTH === 0 ? 'frame-left' : '',
-                  rowIndex === boardSize - 1 ? 'frame-bottom' : '',
-                  columnIndex === boardSize - 1 ? 'frame-right' : '',
-                  getBoxTone(rowIndex, columnIndex),
-                ]
-                  .filter(Boolean)
-                  .join(' ')
+              <section className='board-shell' aria-label='Mini Sudoku board'>
+                  <div className='board-grid' style={{ '--board-size': boardSize }}>
+                      {board.map((row, rowIndex) =>
+                          row.map((value, columnIndex) => {
+                              const isLocked = puzzle[rowIndex][columnIndex] !== '';
+                              const frameClasses = [
+                                  'cell-frame',
+                                  rowIndex % SUBGRID_HEIGHT === 0 ? 'frame-top' : '',
+                                  columnIndex % SUBGRID_WIDTH === 0 ? 'frame-left' : '',
+                                  rowIndex === boardSize - 1 ? 'frame-bottom' : '',
+                                  columnIndex === boardSize - 1 ? 'frame-right' : '',
+                                  getBoxTone(rowIndex, columnIndex),
+                              ]
+                                  .filter(Boolean)
+                                  .join(' ');
 
-                return (
-                    <label key={`${rowIndex}-${columnIndex}`} className={frameClasses}>
-                        <span className='sr-only'>
-                            Row {rowIndex + 1}, column {columnIndex + 1}
-                        </span>
-                        <input
-                          className={`cell ${isLocked ? 'cell-fixed' : ''} ${getCellTone(rowIndex, columnIndex)}`.trim()}
-                            inputMode='numeric'
-                            pattern='[1-6]*'
-                            maxLength={1}
-                            value={value}
-                            onChange={(event) => handleChange(rowIndex, columnIndex, event.target.value)}
-                          disabled={isLocked}
-                            aria-label={`Row ${rowIndex + 1}, column ${columnIndex + 1}`}
-                            style={{ border: 'none', outline: 'none' }}
-                        />
-                    </label>
-                );
-              }),
-            )}
-          </div>
-        </section>
+                              return (
+                                  <label key={`${rowIndex}-${columnIndex}`} className={frameClasses}>
+                                      <span className='sr-only'>
+                                          Row {rowIndex + 1}, column {columnIndex + 1}
+                                      </span>
+                                      <input
+                                          className={`cell ${isLocked ? 'cell-fixed' : ''} ${getCellTone(
+                                              rowIndex,
+                                              columnIndex
+                                          )}`.trim()}
+                                          inputMode='numeric'
+                                          pattern='[1-6]*'
+                                          maxLength={1}
+                                          value={value}
+                                          onChange={(event) => handleChange(rowIndex, columnIndex, event.target.value)}
+                                          disabled={isLocked}
+                                          aria-label={`Row ${rowIndex + 1}, column ${columnIndex + 1}`}
+                                          style={{ border: 'none', outline: 'none' }}
+                                      />
+                                  </label>
+                              );
+                          })
+                      )}
+                  </div>
+              </section>
 
-        <p className="help-text">
-          Enter one digit per square using{' '}
-          {allowedDigits.join(', ')}.
-        </p>
-
-        <div className="actions">
-          <button type="button" className="action-button" onClick={newGame}>
-            New game
-          </button>
-        </div>
-      </section>
-    </main>
-  )
+              <p className='help-text'>Enter one digit per square using {allowedDigits.join(', ')}.</p>
+              <section className='difficulty-picker' aria-label='Difficulty'>
+                  {DIFFICULTY_OPTIONS.map((option) => (
+                      <button
+                          key={option}
+                          type='button'
+                          className={`difficulty-button ${difficulty === option ? 'is-active' : ''}`.trim()}
+                          onClick={() => changeDifficulty(option)}
+                          aria-pressed={difficulty === option}
+                      >
+                          {DIFFICULTY_CONFIG[option].label}
+                      </button>
+                  ))}
+              </section>
+          </section>
+      </main>
+  );
 }
 
 export default App
