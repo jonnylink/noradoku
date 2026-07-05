@@ -1,0 +1,250 @@
+.app-shell {
+  min-height: 100%;
+  padding: 1rem;
+}
+
+.game-card {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1.5rem;
+  background: var(--panel);
+  box-shadow: var(--panel-shadow);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.title-row {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.title-row h1 {
+  margin: 0;
+}
+
+.status-pill {
+  flex-shrink: 0;
+  padding: 0.45rem 0.75rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.intro {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+
+.board-shell {
+  margin-top: 1.25rem;
+  display: flex;
+  justify-content: center;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--board-size), minmax(0, 1fr));
+  background: var(--cell-bg);
+  width: min(100%, 28rem);
+  border-radius: 0.35rem;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 3px var(--grid-strong);
+}
+
+.cell-frame {
+  --strong-top: 0px;
+  --strong-right: 0px;
+  --strong-bottom: 0px;
+  --strong-left: 0px;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  background: var(--cell-bg);
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.cell-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: var(--grid-strong);
+  border-width: var(--strong-top) var(--strong-right) var(--strong-bottom) var(--strong-left);
+  z-index: 1;
+}
+
+.cell-frame.frame-top {
+  --strong-top: 3px;
+}
+
+.cell-frame.frame-left {
+  --strong-left: 3px;
+}
+
+.cell-frame.frame-right {
+  --strong-right: 3px;
+}
+
+.cell-frame.frame-bottom {
+  --strong-bottom: 3px;
+}
+
+.cell-frame.box-correct {
+  background: var(--box-success);
+}
+
+.cell-frame.box-incorrect {
+  background: var(--box-error);
+}
+
+.cell {
+  aspect-ratio: 1;
+  position: relative;
+  z-index: 2;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  width: 100%;
+  min-width: 0;
+  display: block;
+  text-align: center;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  transition: transform 120ms ease, box-shadow 120ms ease,
+  background-color 120ms ease;
+  outline: none;
+  border: none;
+}
+
+.cell:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--accent);
+  transform: translateY(-1px);
+}
+
+.cell-fixed {
+  background: transparent;
+  color: var(--accent-strong);
+}
+
+.cell-correct {
+  background: var(--cell-success);
+  border-color: var(--success-border);
+}
+
+.cell-incorrect {
+  background: var(--cell-error);
+  border-color: var(--error-border);
+}
+
+.help-text {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.action-button {
+  flex: 1;
+  border: none;
+  border-radius: 999px;
+  padding: 0.85rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #d86443, #b93e34);
+}
+
+.action-button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.legend {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--text-strong);
+  font-size: 0.88rem;
+}
+
+.legend-swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(60, 42, 35, 0.18);
+}
+
+.legend-swatch.is-fixed {
+  background: var(--fixed-bg);
+}
+
+.legend-swatch.is-correct {
+  background: var(--cell-success);
+}
+
+.legend-swatch.is-incorrect {
+  background: var(--cell-error);
+}
+
+.legend-swatch.is-empty {
+  background: var(--cell-bg);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 700px) {
+  .app-shell {
+    padding: 2rem;
+  }
+
+  .game-card {
+    max-width: 40rem;
+    padding: 1.75rem;
+  }
+}
