@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Confetti from 'react-confetti-boom'
 import './App.css'
 
 const SUBGRID_HEIGHT = 2
@@ -260,23 +261,8 @@ function App() {
   const [board, setBoard] = useState(() => createInitialBoard(puzzle))
   const [completedGames, setCompletedGames] = useState(loadCompletedGames)
   const [showConfetti, setShowConfetti] = useState(false)
+  const [confettiBurstId, setConfettiBurstId] = useState(0)
   const [focusedCell, setFocusedCell] = useState(null)
-
-  const confettiPieces = useMemo(
-    () =>
-      Array.from({ length: 36 }, (_, index) => ({
-        id: index,
-        left: `${(index * 31) % 100}%`,
-        delay: `${((index * 17) % 40) / 100}s`,
-        duration: `${3 + ((index * 13) % 17) / 10}s`,
-        drift: `${20 + ((index * 7) % 25)}px`,
-        fallMid: `${28 + ((index * 11) % 28)}vh`,
-        fallEnd: `${72 + ((index * 19) % 24)}vh`,
-        size: `${6 + (index % 4)}px`,
-        color: `var(--confetti-${(index % 6) + 1})`,
-      })),
-    [],
-  )
 
   useEffect(() => {
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(board))
@@ -354,6 +340,7 @@ function App() {
 
     setCompletedGames((current) => current + 1)
     setShowConfetti(true)
+    setConfettiBurstId((current) => current + 1)
 
     const nextGame = { ...game, completed: true }
     setGame(nextGame)
@@ -463,23 +450,20 @@ function App() {
           <section className='game-card'>
               {showConfetti && (
                   <div className='confetti-overlay' aria-hidden='true'>
-                      {confettiPieces.map((piece) => (
-                          <span
-                              key={piece.id}
-                              className='confetti-piece'
-                              style={{
-                                  left: piece.left,
-                                  animationDelay: piece.delay,
-                                  animationDuration: piece.duration,
-                                  width: piece.size,
-                                  height: piece.size,
-                                  '--drift': piece.drift,
-                                  '--fall-mid': piece.fallMid,
-                                  '--fall-end': piece.fallEnd,
-                                  '--confetti-color': piece.color,
-                              }}
-                          />
-                      ))}
+                    <Confetti
+                      key={confettiBurstId}
+                      mode='boom'
+                      particleCount={95}
+                      x={0.5}
+                      y={0.3}
+                      spreadDeg={95}
+                      deg={270}
+                      launchSpeed={1.2}
+                      shapeSize={12}
+                      effectCount={1}
+                      colors={['#f25f5c', '#ffe066', '#70c1b3', '#247ba0', '#f29e4c', '#7f95d1']}
+                      opacityDeltaMultiplier={1.15}
+                    />
                   </div>
               )}
 

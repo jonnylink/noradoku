@@ -27,42 +27,7 @@
   height: 100%;
   pointer-events: none;
   z-index: 5;
-}
-
-.confetti-piece {
-  --drift: 20px;
-  --fall-mid: 45vh;
-  --fall-end: 95vh;
-  position: absolute;
-  top: -2rem;
-  border-radius: 2px;
-  background: var(--confetti-color, var(--confetti-1));
-  opacity: 0;
-  transform: translateX(0) rotate(0deg);
-  animation-name: confetti-fall;
-  animation-timing-function: cubic-bezier(0.16, 0.86, 0.32, 1);
-  animation-fill-mode: forwards;
-}
-
-@keyframes confetti-fall {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-
-  10% {
-    opacity: 1;
-  }
-
-  55% {
-    opacity: 1;
-    transform: translate3d(var(--drift), var(--fall-mid), 0) rotate(340deg);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate3d(calc(var(--drift) * -1), var(--fall-end), 0) rotate(680deg);
-  }
+  overflow: hidden;
 }
 
 .eyebrow {
