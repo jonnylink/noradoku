@@ -399,7 +399,7 @@ function App() {
   }
 
   const changeDifficulty = (nextDifficulty) => {
-    if (!isValidDifficulty(nextDifficulty) || nextDifficulty === difficulty) {
+    if (!isValidDifficulty(nextDifficulty)) {
       return
     }
 
